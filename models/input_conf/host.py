@@ -6,6 +6,7 @@ from ipaddress import IPv4Address
 from .creds import Creds
 from .web_services import WebServices
 from .docker import Docker
+from .logging import NodeLoggingField
 from .lxc import LXCs
 from .vm import VMs
 from .custom_types import Hypervisor, OSType, StrictModel
@@ -94,6 +95,15 @@ class Host(StrictModel):
         description=(
             "HTTP services this node exposes. Each entry with a `proxy_name` "
             "becomes a route in the generated Caddyfile."
+        ),
+    )
+    logging: NodeLoggingField = Field(
+        None,
+        description=(
+            "Opt this node in to a log/metric agent. Omit it and the node runs "
+            "none; `logging: {defaults: true}` takes the defaults from `settings.logging` "
+            "or give a block to add log files or override the agent. Needs "
+            "`settings.logging`."
         ),
     )
     dns: bool = Field(

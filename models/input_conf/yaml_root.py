@@ -12,15 +12,12 @@ from models.nodes import (
     iter_nodes,
     iter_web_services,
     node_dns_labels,
+    node_kind,
     select_nodes,
     unknown_under_names,
 )
 
-from models.docker.lookup import (
-    ambiguous_stack_message,
-    no_stack_message,
-    stack_paths,
-)
+from models.docker.lookup import check_location
 
 from .host import Host
 from .proxy import AccessList
@@ -359,25 +356,64 @@ class YamlRoot(StrictModel):
         if pihole is None:
             return self
 
-        if pihole.target is not None:
-            try:
-                find_node(self.hosts, pihole.target, "settings.dns.pihole.target")
-            except NodeNotFound as miss:
-                # The sentence the resolver adds too: this is the error someone
-                # upgrading from a bare address lands on, and the only one that
-                # says where such a machine goes now.
-                raise NodeNotFound(f"{miss} {UNDECLARED_MACHINE_HINT}") from None
+        check_location(
+            self.hosts, "settings.dns.pihole", pihole.target, pihole.docker_stack
+        )
 
-        if pihole.docker_stack is not None:
-            setting: str = "settings.dns.pihole.docker_stack"
-            paths: list[list[str]] = stack_paths(self.hosts, pihole.docker_stack)
-            if not paths:
-                raise ValueError(no_stack_message(setting, pihole.docker_stack))
-            if len(paths) > 1:
-                raise ValueError(
-                    ambiguous_stack_message(setting, pihole.docker_stack, paths)
+        return self
+
+    @model_validator(mode="after")
+    def validate_logging_references(self) -> "YamlRoot":
+        """Per-node ``logging:`` needs ``settings.logging`` (the endpoints), is not
+        allowed on unmanaged nodes (labops cannot install an agent there), and
+        ``pve_exporter`` belongs on a Proxmox host only."""
+        logging = self.settings.logging
+        if logging is not None:
+            for key, endpoint in (
+                ("loki", logging.loki),
+                ("prometheus", logging.prometheus),
+            ):
+                if endpoint is None:
+                    continue
+                check_location(
+                    self.hosts,
+                    f"settings.logging.{key}",
+                    endpoint.target,
+                    endpoint.docker_stack,
                 )
-
+        for ref in self.iter_nodes():
+            node = ref.node
+            cfg = node.logging
+            if cfg is None:
+                continue
+            where: str = " → ".join(ref.path)
+            if self.settings.logging is None:
+                raise ValueError(
+                    f"'{where}' has a logging block but settings.logging is missing. "
+                    "Configure settings.logging (loki, ...)."
+                )
+            if node.os == "unmanaged":
+                raise ValueError(
+                    f"'{where}': logging is not allowed when os is 'unmanaged'."
+                )
+            if cfg.journal and node.os == "alpine":
+                raise ValueError(
+                    f"'{where}': logging.journal is not available on alpine "
+                    "(no systemd journal)."
+                )
+            agent = cfg.agent or ("vector" if node_kind(node) == "lxc" else "alloy")
+            if cfg.metrics and agent == "vector":
+                raise ValueError(
+                    f"'{where}': logging.metrics is not available with the vector "
+                    "agent (LXC default); it ships logs only."
+                )
+            if (
+                cfg.pve_exporter is not None
+                and getattr(node, "hypervisor", None) != "proxmox"
+            ):
+                raise ValueError(
+                    f"'{where}': logging.pve_exporter needs hypervisor: proxmox."
+                )
         return self
 
     @model_validator(mode="after")

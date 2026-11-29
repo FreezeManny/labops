@@ -6,6 +6,7 @@ from typing import Optional, Dict
 from .creds import Creds
 from .web_services import WebServices
 from .docker import Docker
+from .logging import NodeLoggingField
 
 from .custom_types import OSType, StrictModel
 from .common_validators.web_services import check_duplicate_ws_ports
@@ -77,6 +78,15 @@ class LXC(StrictModel):
     )
     docker: Optional[Docker] = Field(
         None, description="Docker Compose stacks running in this container."
+    )
+    logging: NodeLoggingField = Field(
+        None,
+        description=(
+            "Opt this node in to a log/metric agent. Omit it and the node runs "
+            "none; `logging: {defaults: true}` takes the defaults from `settings.logging` "
+            "or give a block to add log files or override the agent. Needs "
+            "`settings.logging`."
+        ),
     )
     dns: bool = Field(
         True, description="Set `false` to keep this container out of DNS entirely."

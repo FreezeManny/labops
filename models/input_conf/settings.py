@@ -6,6 +6,7 @@ from pydantic import Field
 from models.input_conf.creds import Creds
 from models.input_conf.custom_types import StrictModel
 from models.input_conf.dns import Dns
+from models.input_conf.logging import LoggingSettings
 from models.input_conf.paths import ConfigRelativeFile
 from models.input_conf.proxy import Proxy
 from models.nodes import Selector
@@ -52,6 +53,13 @@ class Settings(StrictModel):
             "The Caddy reverse proxy. Omit to leave the `proxy` commands with "
             "nothing to do; `web_services` entries are then tracked but not "
             "routed."
+        ),
+    )
+    logging: Optional[LoggingSettings] = Field(
+        None,
+        description=(
+            "Where log and metric agents (Alloy, Vector) send data. Omit to leave "
+            "the `logging` commands with nothing to do."
         ),
     )
     targets: Dict[str, Selector] = Field(

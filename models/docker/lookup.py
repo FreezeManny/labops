@@ -18,7 +18,13 @@ order — no match, or several — so a name that loads is a name that resolves.
 from typing import Mapping, Optional
 
 from models.input_conf.host import Host
-from models.nodes import NodeRef, iter_nodes
+from models.nodes import (
+    UNDECLARED_MACHINE_HINT,
+    NodeNotFound,
+    NodeRef,
+    find_node,
+    iter_nodes,
+)
 
 
 def stack_paths(hosts: Optional[Mapping[str, Host]], name: str) -> list[list[str]]:
@@ -65,3 +71,32 @@ def ambiguous_stack_message(setting: str, name: str, paths: list[list[str]]) -> 
         f"{setting} '{name}' exists in multiple locations: {locations}. Rename "
         "one of them, or point at the node running it with `target:` instead."
     )
+
+
+def check_location(
+    hosts: Optional[Mapping[str, Host]],
+    setting: str,
+    target: Optional[str],
+    docker_stack: Optional[str],
+) -> None:
+    """Check at load that a ``target:`` / ``docker_stack:`` pair names something.
+
+    ``setting`` is the block's config path (``settings.dns.pihole``). A target must
+    be a node, a stack must exist exactly once — the same rules and messages the
+    run-time resolver (src/dns/location.py) applies, so a block that loads is a
+    block that resolves. Raises ``NodeNotFound`` / ``ValueError``.
+    """
+    if target is not None:
+        try:
+            find_node(hosts, target, f"{setting}.target")
+        except NodeNotFound as miss:
+            # Where a machine labops does not manage goes now.
+            raise NodeNotFound(f"{miss} {UNDECLARED_MACHINE_HINT}") from None
+
+    if docker_stack is not None:
+        key: str = f"{setting}.docker_stack"
+        paths: list[list[str]] = stack_paths(hosts, docker_stack)
+        if not paths:
+            raise ValueError(no_stack_message(key, docker_stack))
+        if len(paths) > 1:
+            raise ValueError(ambiguous_stack_message(key, docker_stack, paths))
