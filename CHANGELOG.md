@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.4](https://github.com/FreezeManny/labops/compare/labops-v0.13.3...labops-v0.13.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **deps:** bump pyyaml from 6.0.3 to 6.0.4 ([#148](https://github.com/FreezeManny/labops/issues/148)) ([47d6aec](https://github.com/FreezeManny/labops/commit/47d6aec2c8369478412ecf8f0e42b0da65dffca8))
+
 ## [0.13.3](https://github.com/FreezeManny/labops/compare/labops-v0.13.2...labops-v0.13.3) (2026-11-21)
 
 
