@@ -20,8 +20,9 @@ credential or powered-off issue, while failed means labops got in and the work
 itself went wrong. Mixing them sends people to debug the wrong layer.
 """
 
+from enum import StrEnum
 from pathlib import Path
-from typing import Callable, Optional, Annotated
+from typing import Callable, Optional, Annotated, get_args
 from dataclasses import dataclass, field
 import typer
 import yaml
@@ -29,7 +30,9 @@ from rich.console import Console
 from rich.markup import escape
 from src.utils.yaml_validator import validate_yaml
 from src.utils.ansible_runner import RunSummary
+from models.input_conf.custom_types import OSType
 from models.input_conf.yaml_root import YamlRoot
+from models.nodes import NodeKind
 
 # ─── Shared state ─────────────────────────────────────────────────────────────
 
@@ -149,6 +152,17 @@ def report_run(
 
 
 # ─── Shared CLI options ───────────────────────────────────────────────────────
+
+# Typer builds --kind/--os choices from an Enum, but the values belong to the
+# Selector model's Literals. Deriving them here (once, for every command that
+# selects nodes) means the CLI choices cannot drift from what the model accepts.
+def _choices(name: str, literal: object) -> type[StrEnum]:
+    """Build a StrEnum whose members are exactly the values of ``literal``."""
+    return StrEnum(name, get_args(literal))  # type: ignore[return-value]
+
+
+KindOpt = _choices("KindOpt", NodeKind)
+OsOpt = _choices("OsOpt", OSType)
 
 FileOpt = Annotated[
     Optional[str],

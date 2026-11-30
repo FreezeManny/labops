@@ -17,28 +17,21 @@ with a positional argument parses anything after it as a subcommand name, so
 """
 
 from enum import Enum
-from typing import List, Optional, get_args
+from typing import List, Optional
 
 import typer
 from rich.table import Table
 
 from models.docker.stack_result import StackResult
-from models.input_conf.custom_types import OSType
 from models.input_conf.lxc import LXC
 from models.input_conf.yaml_root import YamlRoot
-from models.nodes import NodeKind, Selector, node_kind
+from models.nodes import Selector, node_kind
 from models.nodes import NodeRef
-from src.cli.core import console, report_run, state
+from src.cli.core import KindOpt, OsOpt, console, report_run, state
 from src.utils.ansible_runner import RunSummary, summarize_run
 import src.docker as docker
 import src.host as host
 import src.lxc as lxc
-
-# Typer builds its --kind/--os choices from an Enum, but the values belong to the
-# Selector model's Literals. Deriving the enums here means the CLI choices cannot
-# drift from what the model accepts, and there is nothing to keep in sync.
-KindOpt = Enum("KindOpt", {v: v for v in get_args(NodeKind)}, type=str)
-OsOpt = Enum("OsOpt", {v: v for v in get_args(OSType)}, type=str)
 
 
 class Only(str, Enum):
