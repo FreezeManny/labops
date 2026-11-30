@@ -1,0 +1,13 @@
+# Vector steps shared by every OS; imported by <os>.yml after the install.
+- name: Write the Vector config
+  ansible.builtin.copy:
+    content: "{{ agent_config }}"
+    dest: "{{ agent_config_dest }}"
+    mode: "0644"
+  notify: Restart vector
+
+- name: Enable and start Vector
+  ansible.builtin.service:
+    name: vector
+    enabled: true
+    state: started

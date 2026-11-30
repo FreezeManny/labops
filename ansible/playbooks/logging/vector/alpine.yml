@@ -1,0 +1,28 @@
+# Vector on Alpine (OpenRC). Alpine has no journal group; it only needs the
+# requested ones.
+- name: Vector (Alpine)
+  hosts: vector_alpine
+  gather_facts: false
+  become: "{{ (ansible_connection | default('ssh')) != 'community.proxmox.proxmox_pct_remote' }}"
+  tasks:
+    - name: Install the package
+      community.general.apk:
+        name: vector
+        update_cache: true
+
+    - name: Let the vector user read the requested logs
+      ansible.builtin.user:
+        name: vector
+        groups: "{{ agent_groups }}"
+        append: true
+      when: agent_groups | length > 0
+      notify: Restart vector
+
+    - name: Import shared Vector tasks
+      ansible.builtin.import_tasks: common.yml
+
+  handlers:
+    - name: Restart vector
+      ansible.builtin.service:
+        name: vector
+        state: restarted

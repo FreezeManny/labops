@@ -1,0 +1,40 @@
+# Vector on Debian/Ubuntu (systemd).
+- name: Vector (Debian/Ubuntu)
+  hosts: vector_debian
+  gather_facts: false
+  become: "{{ (ansible_connection | default('ssh')) != 'community.proxmox.proxmox_pct_remote' }}"
+  tasks:
+    - name: Install prerequisites
+      ansible.builtin.apt:
+        name: [gnupg, ca-certificates, curl]
+        update_cache: true
+
+    - name: Add the Vector apt repository
+      ansible.builtin.deb822_repository:
+        name: vector
+        types: deb
+        uris: https://apt.vector.dev/
+        suites: stable
+        components: vector-0
+        signed_by: https://keys.datadoghq.com/DATADOG_APT_KEY_CURRENT.public
+
+    - name: Install the package
+      ansible.builtin.apt:
+        name: vector
+        update_cache: true
+
+    - name: Let the vector user read the journal (if collected) and requested logs
+      ansible.builtin.user:
+        name: vector
+        groups: "{{ (['systemd-journal'] if agent_journal else []) + agent_groups }}"
+        append: true
+      notify: Restart vector
+
+    - name: Import shared Vector tasks
+      ansible.builtin.import_tasks: common.yml
+
+  handlers:
+    - name: Restart vector
+      ansible.builtin.service:
+        name: vector
+        state: restarted

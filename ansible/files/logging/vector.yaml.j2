@@ -1,0 +1,90 @@
+# Managed by labops — do not edit by hand. Node: {{ node_name }}
+# Re-render with `labops logging render {{ node_name }}`.
+
+sources:
+{% if journal %}
+  journald:
+    type: journald
+    current_boot_only: true
+{% endif %}
+{% for f in files %}
+  file_{{ loop.index }}:
+    type: file
+    include:
+      - "{{ f.path }}"
+{% endfor %}
+
+transforms:
+{% if journal %}
+  journald_labeled:
+    type: remap
+    inputs: [journald]
+    source: |
+      .job = "systemd-journal"
+      .host = get_hostname!()
+      .unit = to_string(._SYSTEMD_UNIT) ?? "unknown"
+      priority = to_string(.PRIORITY) ?? ""
+      .level = if priority == "0" {
+        "emerg"
+      } else if priority == "1" {
+        "alert"
+      } else if priority == "2" {
+        "crit"
+      } else if priority == "3" {
+        "err"
+      } else if priority == "4" {
+        "warning"
+      } else if priority == "5" {
+        "notice"
+      } else if priority == "6" {
+        "info"
+      } else if priority == "7" {
+        "debug"
+      } else {
+        "unknown"
+      }
+{% endif %}
+{% for f in files %}
+  file_{{ loop.index }}_labeled:
+    type: remap
+    inputs: [file_{{ loop.index }}]
+    source: |
+      .job = "{{ f.job }}"
+      .host = get_hostname!()
+{% for k, v in f.labels.items() %}
+      .{{ k }} = "{{ v }}"
+{% endfor %}
+{% endfor %}
+
+sinks:
+{% if journal %}
+  loki_journald:
+    type: loki
+    inputs: [journald_labeled]
+    endpoint: {{ loki_url }}
+    out_of_order_action: accept
+    encoding:
+      codec: raw_message
+    labels:
+      job: "{% raw %}{{ job }}{% endraw %}"
+      host: "{% raw %}{{ host }}{% endraw %}"
+      instance_name: "{% raw %}{{ host }}{% endraw %}"
+      unit: "{% raw %}{{ unit }}{% endraw %}"
+      level: "{% raw %}{{ level }}{% endraw %}"
+{% endif %}
+{% for f in files %}
+  loki_file_{{ loop.index }}:
+    type: loki
+    inputs: [file_{{ loop.index }}_labeled]
+    endpoint: {{ loki_url }}
+    out_of_order_action: accept
+    encoding:
+      codec: raw_message
+    labels:
+      job: "{% raw %}{{ job }}{% endraw %}"
+      host: "{% raw %}{{ host }}{% endraw %}"
+      instance_name: "{% raw %}{{ host }}{% endraw %}"
+{% for k, v in f.labels.items() %}
+      {{ k }}: "{% raw %}{{ {% endraw %}{{ k }}{% raw %} }}{% endraw %}"
+{% endfor %}
+{% endfor %}
