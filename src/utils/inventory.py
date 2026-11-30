@@ -107,22 +107,27 @@ def connection_for(
     YAML rather than at this function.
     """
     ref: NodeRef = config.find_node(node_id, setting)
-    default_creds: Optional[Creds] = config.settings.default_creds
+    return NodeConnection(
+        node=ref.node,
+        host_vars=node_host_vars(ref, config.settings.default_creds, setting),
+    )
 
+
+def node_host_vars(
+    ref: NodeRef, default_creds: Optional[Creds], setting: Optional[str] = None
+) -> dict:
+    """The host_vars that reach ``ref``: pct through its parent, or direct SSH.
+
+    An LXC is reached via the pct connection through its parent — no sshd needed in
+    the container — while a VM or bare-metal host is reached over direct SSH. The
+    parent's credentials and address are what Ansible connects to before `pct`.
+    """
     if isinstance(ref.node, LXC):
-        # The *parent's* credentials and address: that is what Ansible connects to
-        # before running `pct`. An LXC always has one — only a host sits at the root.
+        # An LXC always has a parent — only a host sits at the root.
         assert ref.parent is not None
         creds: Creds = creds_for(ref.parent, default_creds, setting)
-        return NodeConnection(
-            node=ref.node,
-            host_vars=pct_host_vars(str(ref.parent.ip), ref.node.vmid, creds),
-        )
-
-    creds = creds_for(ref.node, default_creds, setting)
-    return NodeConnection(
-        node=ref.node, host_vars=ssh_host_vars(creds, str(ref.node.ip))
-    )
+        return pct_host_vars(str(ref.parent.ip), ref.node.vmid, creds)
+    return ssh_host_vars(creds_for(ref.node, default_creds, setting), str(ref.node.ip))
 
 
 def creds_for(
