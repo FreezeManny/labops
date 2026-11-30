@@ -24,16 +24,24 @@ from .custom_types import StrictModel
 
 Agent = Literal["alloy", "vector"]
 
-# Everything below ends up inside a generated Alloy or Vector config, in a quoted
-# string. Rejecting the characters that could end that string (quotes, backslash,
-# newlines) at load time is what keeps a config value from becoming config syntax.
-_PATH = r'^/[^"\\\x00-\x1f\x7f]*$'
-_JOB = r"^[A-Za-z0-9_][A-Za-z0-9_.:\-]*$"
-_LABEL_NAME = r"[a-zA-Z_][a-zA-Z0-9_]*"
-_LABEL_VALUE = r'[^"\\\x00-\x1f\x7f]*'
+class ConfigSafePatterns:
+    """Regexes that keep a config value from becoming config syntax.
+
+    Everything validated here ends up inside a generated Alloy or Vector config,
+    in a quoted string. Rejecting the characters that could end that string
+    (quotes, backslash, newlines) at load time is what stops a value from turning
+    into config syntax.
+    """
+
+    PATH = r'^/[^"\\\x00-\x1f\x7f]*$'
+    JOB = r"^[A-Za-z0-9_][A-Za-z0-9_.:\-]*$"
+    LABEL_NAME = r"[a-zA-Z_][a-zA-Z0-9_]*"
+    LABEL_VALUE = r'[^"\\\x00-\x1f\x7f]*'
+    # Go duration, as Alloy parses it: one or more <number><unit> parts.
+    DURATION = r"^(\d+(\.\d+)?(ns|us|ms|s|m|h))+$"
+
+
 _RESERVED_LABELS = {"job", "host", "instance_name", "__path__"}
-# Go duration, as Alloy parses it: one or more <number><unit> parts.
-_DURATION = r"^(\d+(\.\d+)?(ns|us|ms|s|m|h))+$"
 
 
 class LogEndpoint(StrictModel):
@@ -97,7 +105,7 @@ class LoggingDefaults(StrictModel):
 
     scrape_interval: str = Field(
         "15s",
-        pattern=_DURATION,
+        pattern=ConfigSafePatterns.DURATION,
         description=(
             "How often Alloy scrapes node and container metrics, as a duration "
             "such as `15s` or `1m`."
@@ -105,7 +113,7 @@ class LoggingDefaults(StrictModel):
     )
     journal_max_age: str = Field(
         "12h",
-        pattern=_DURATION,
+        pattern=ConfigSafePatterns.DURATION,
         description=(
             "How far back Alloy reads the journal when it first starts, as a "
             "duration such as `12h` (Go syntax: no `d`; use `24h`)."
@@ -152,12 +160,12 @@ class LoggingOverrides(StrictModel):
 
     scrape_interval: Optional[str] = Field(
         None,
-        pattern=_DURATION,
+        pattern=ConfigSafePatterns.DURATION,
         description="Override `settings.logging.defaults.scrape_interval` for this node.",
     )
     journal_max_age: Optional[str] = Field(
         None,
-        pattern=_DURATION,
+        pattern=ConfigSafePatterns.DURATION,
         description="Override `settings.logging.defaults.journal_max_age` for this node.",
     )
     docker: Optional[bool] = Field(
@@ -203,7 +211,7 @@ class LogFile(StrictModel):
 
     path: str = Field(
         ...,
-        pattern=_PATH,
+        pattern=ConfigSafePatterns.PATH,
         description=(
             "Absolute path, or a glob, of the file(s) to tail. No quotes, "
             "backslashes or control characters."
@@ -211,7 +219,7 @@ class LogFile(StrictModel):
     )
     job: str = Field(
         ...,
-        pattern=_JOB,
+        pattern=ConfigSafePatterns.JOB,
         description=(
             "The `job` label the lines are stored under: letters, digits, "
             "`_`, `.`, `:` and `-`."
@@ -230,13 +238,13 @@ class LogFile(StrictModel):
     @classmethod
     def _labels_are_safe(cls, labels: dict[str, str]) -> dict[str, str]:
         for name, value in labels.items():
-            if not re.fullmatch(_LABEL_NAME, name):
+            if not re.fullmatch(ConfigSafePatterns.LABEL_NAME, name):
                 raise ValueError(
                     f"label name {name!r} must match [a-zA-Z_][a-zA-Z0-9_]*."
                 )
             if name in _RESERVED_LABELS:
                 raise ValueError(f"label {name!r} is set by labops; pick another.")
-            if not re.fullmatch(_LABEL_VALUE, value):
+            if not re.fullmatch(ConfigSafePatterns.LABEL_VALUE, value):
                 raise ValueError(
                     f"label {name!r}: value may not contain quotes, backslashes "
                     "or control characters."
