@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.5](https://github.com/FreezeManny/labops/compare/labops-v0.13.4...labops-v0.13.5) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** bump ansible-core from 2.21.6 to 2.21.7 ([#152](https://github.com/FreezeManny/labops/issues/152)) ([fda7529](https://github.com/FreezeManny/labops/commit/fda752917e74ca8272d12b44c7512a268339d92f))
+* **deps:** bump typer from 0.29.2 to 0.29.3 ([#151](https://github.com/FreezeManny/labops/issues/151)) ([b19447f](https://github.com/FreezeManny/labops/commit/b19447f9a6ff6273b3ade79fb4fd7659c8526435))
+
 ## [0.13.4](https://github.com/FreezeManny/labops/compare/labops-v0.13.3...labops-v0.13.4) (2026-11-29)
 
 
