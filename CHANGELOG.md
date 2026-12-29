@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.13.6](https://github.com/FreezeManny/labops/compare/labops-v0.13.5...labops-v0.13.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** bump pyyaml from 6.0.4 to 6.0.5 ([#158](https://github.com/FreezeManny/labops/issues/158)) ([6af2263](https://github.com/FreezeManny/labops/commit/6af22637ed70bd7fba34a7c9e10a0b218875d831))
+* **deps:** bump typer from 0.29.3 to 0.29.5 ([#162](https://github.com/FreezeManny/labops/issues/162)) ([5437292](https://github.com/FreezeManny/labops/commit/5437292b636233dbba927689b38bd44c0f41539b))
+* **deps:** bump wcmatch from 11.2 to 13.0 ([#160](https://github.com/FreezeManny/labops/issues/160)) ([26e8b33](https://github.com/FreezeManny/labops/commit/26e8b333d52968eb0323b5bd86caa09eb44ad7a3))
+
 ## [0.13.5](https://github.com/FreezeManny/labops/compare/labops-v0.13.4...labops-v0.13.5) (2026-12-07)
 
 
